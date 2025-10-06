@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Empanadas La Chilena</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container my-4">
+    <img src="https://i.pinimg.com/736x/bf/19/90/bf1990e247292b756ca7926443f00ab6.jpg" alt="Logo" class="me-3" style="width: 50px;">
+    <h1 class="h3">Carrito</h1>
+
+    <section class="mb-4" id="resumenCarrito"></section>
+
+    <div class="card p-3 mb-3">
+      <h5>💰 Sistema de Puntos</h5>
+      <p>Tu saldo actual: <strong id="saldoPuntos">0</strong> puntos</p>
+      <button class="btn btn-success" id="canjearPuntos">Canjear puntos</button>
+      <p id="mensajePuntos" class="mt-2 text-success"></p>
+    </div>
+
+    <div class="d-flex justify-content-between mt-4">
+      <a href="pedidoenlinea.html" class="btn btn-primary px-5">Volver al pedido</a>
+      <button class="btn btn-warning px-5" id="finalizarCompra">Finalizar compra</button>
+    </div>
+  </div>
+
+  <script>
+    const precios = {
+      carne: 1000,
+      pollo: 900,
+      queso: 800
+    };
+
+    const nombres = {
+      carne: "Empanada de Carne",
+      pollo: "Empanada de Pollo",
+      queso: "Empanada de Queso"
+    };
+
+    const carrito = JSON.parse(localStorage.getItem("carritoEmpanadas")) || {};
+    const contenedor = document.getElementById("resumenCarrito");
+    let total = 0;
+
+    // Mostrar productos del carrito
+    for (let tipo in carrito) {
+      if (carrito[tipo] > 0) {
+        const cantidad = carrito[tipo];
+        const subtotal = cantidad * precios[tipo];
+        total += subtotal;
+
+        const item = document.createElement("div");
+        item.className = "d-flex justify-content-between align-items-center mb-2";
+        item.innerHTML = `<span>${nombres[tipo]} x${cantidad}</span> <span>$${subtotal}</span>`;
+        contenedor.appendChild(item);
+      }
+    }
+
+    // Mostrar total
+    const totalDiv = document.createElement("div");
+    totalDiv.className = "d-flex justify-content-between align-items-center mt-3 fw-bold";
+    totalDiv.innerHTML = `<span>Total:</span> <span id='totalPrecio'>$${total}</span>`;
+    contenedor.appendChild(totalDiv);
+
+    // Sistema de puntos
+    const saldoElemento = document.getElementById("saldoPuntos");
+    const mensaje = document.getElementById("mensajePuntos");
+    const botonCanjear = document.getElementById("canjearPuntos");
+    const botonFinalizar = document.getElementById("finalizarCompra");
+
+    let puntos = parseInt(localStorage.getItem("puntosUsuario")) || 0;
+    saldoElemento.textContent = puntos;
+
+    // Cada 1000 pesos = 10 puntos ganados
+    const puntosGanados = Math.floor(total / 1000) * 10;
+
+    // Canjear puntos (100 puntos = $100)
+    botonCanjear.addEventListener("click", () => {
+      if (puntos < 100) {
+        mensaje.textContent = "Necesitas al menos 100 puntos para canjear.";
+        mensaje.className = "text-danger";
+        return;
+      }
+
+      const descuento = Math.floor(puntos / 100) * 100; // 100 puntos = $100
+      const totalActual = total;
+      const totalConDescuento = Math.max(0, totalActual - descuento);
+
+      document.getElementById('totalPrecio').textContent = `$${totalConDescuento}`;
+      puntos = 0; // puntos usados
+      localStorage.setItem("puntosUsuario", puntos);
+      saldoElemento.textContent = puntos;
+      mensaje.textContent = `Usaste tus puntos y obtuviste un descuento de $${descuento}. Nuevo total: $${totalConDescuento}`;
+      mensaje.className = "text-success";
+    });
+
+    // Finalizar compra: sumar puntos al confirmar
+    botonFinalizar.addEventListener("click", () => {
+      puntos += puntosGanados;
+      localStorage.setItem("puntosUsuario", puntos);
+      saldoElemento.textContent = puntos;
+      localStorage.removeItem("carritoEmpanadas"); // Vaciar carrito
+      alert(`Compra finalizada. Has ganado ${puntosGanados} puntos. Total de puntos: ${puntos}`);
+      window.location.href = "pedidoenlinea.html";
+    });
+  </script>
+</body>
+</html>
